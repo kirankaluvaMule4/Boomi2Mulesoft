@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:sftp="http://www.mulesoft.org/schema/mule/sftp"
+      xmlns:scheduler="http://www.mulesoft.org/schema/mule/scheduler"
+      xmlns:objectstore="http://www.mulesoft.org/schema/mule/objectstore"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/sftp http://www.mulesoft.org/schema/mule/sftp/current/mule-sftp.xsd
+        http://www.mulesoft.org/schema/mule/scheduler http://www.mulesoft.org/schema/mule/scheduler/current/mule-scheduler.xsd
+        http://www.mulesoft.org/schema/mule/objectstore http://www.mulesoft.org/schema/mule/objectstore/current/mule-objectstore.xsd">
+
+  <http:listener-config name="httpListenerConfig">
+    <http:listener-connection host="${http.listener.host}" port="${http.listener.port}"/>
+  </http:listener-config>
+
+  <http:request-config name="apexSummitHttp">
+    <http:request-connection protocol="HTTPS" host="${http.summit.baseUrl}">
+      <http:connection-timeout>${http.summit.timeoutMs}</http:connection-timeout>
+      <http:response-timeout>${http.summit.timeoutMs}</http:response-timeout>
+    </http:request-connection>
+  </http:request-config>
+
+  <sftp:config name="sftpConfig">
+    <sftp:connection host="${sftp.host}" port="${sftp.port}" username="${sftp.username}" password="${sftp.password}"/>
+  </sftp:config>
+
+  <objectstore:config name="locationCache" persistent="false"/>
+
+</mule>
+

@@ -1,0 +1,42 @@
+# Deterministic mapping rules: Boomi component -> Mule 4
+# 100% Python rules; no LLM. All maps and scripts converted via rules.
+
+process:
+  to_flow: true
+  name_suffix: "-flow"
+
+connectors:
+  http:
+    inbound: http:listener
+    outbound: http:request
+    config_ref: http-config
+  database:
+    select: db:select
+    insert: db:insert
+    update: db:update
+    config_ref: db-config
+  salesforce:
+    config_ref: sf-config
+  mail:
+    send: smtp:send
+    config_ref: smtp-config
+  sftp:
+    config_ref: sftp-config
+
+global_properties:
+  output_file: config.yaml
+  env_placeholder: "${%s}"
+
+schedules:
+  component: scheduler-master
+  cron_expression: true
+
+# All maps (simple and complex) are handled deterministically via dwl_generator
+maps:
+  simple_pass_through: true
+  complex_via_rules: true   # expression_converter + dwl_generator
+
+# All scripts/formulas converted deterministically via expression_converter
+scripts:
+  groovy_via_rules: true
+  formula_via_rules: true

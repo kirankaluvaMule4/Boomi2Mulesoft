@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core"
+      xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+      xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:http="http://www.mulesoft.org/schema/mule/http"
+      xmlns:objectstore="http://www.mulesoft.org/schema/mule/objectstore"
+      xmlns:scheduler="http://www.mulesoft.org/schema/mule/scheduler"
+      xmlns:sftp="http://www.mulesoft.org/schema/mule/sftp"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="
+        http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+        http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+        http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+        http://www.mulesoft.org/schema/mule/objectstore http://www.mulesoft.org/schema/mule/objectstore/current/mule-objectstore.xsd
+        http://www.mulesoft.org/schema/mule/scheduler http://www.mulesoft.org/schema/mule/scheduler/current/mule-scheduler.xsd
+        http://www.mulesoft.org/schema/mule/sftp http://www.mulesoft.org/schema/mule/sftp/current/mule-sftp.xsd
+        http://www.mulesoft.org/schema/mule/documentation http://www.mulesoft.org/schema/mule/documentation/current/mule-documentation.xsd">
+
+  <!-- API trigger (manual) -->
+  <flow name="apexsummitailocation-api" doc:id="apiTrigger">
+    <http:listener config-ref="httpListenerConfig"
+                   path="${http.listener.basePath}/apexSummit/location/sync"
+                   allowedMethods="POST"/>
+    <set-variable variableName="requestCorrelationId" value="#[correlationId]"/>
+    <logger level="INFO" message='#[{"event":"apex.location.sync.accepted","correlationId":correlationId}]'/>
+    <async>
+      <flow-ref name="apexsummitailocation-main"/>
+    </async>
+    <set-payload value='#[{"status":"accepted","correlationId":correlationId}]' mimeType="application/json"/>
+  </flow>
+
+  <!-- Scheduler trigger (optional) -->
+  <flow name="apexsummitailocation-scheduler" doc:id="schedulerTrigger">
+    <scheduler:fixed-frequency frequency="${scheduler.frequencyMs}"/>
+    <choice>
+      <when expression="#[p('scheduler.enabled') as Boolean default false]">
+        <flow-ref name="apexsummitailocation-main"/>
+      </when>
+      <otherwise>
+        <logger level="DEBUG" message='#[{"event":"apex.location.scheduler.disabled"}]'/>
+      </otherwise>
+    </choice>
+  </flow>
+
+  <!-- Main orchestration (mapped from DFS path groups) -->
+  <flow name="apexsummitailocation-main" doc:id="mainFlow">
+    <logger level="INFO" message='#[{"event":"apex.location.sync.start","correlationId":correlationId}]'/>
+
+    <!-- Equivalent to Boomi shape35 (execution props) -->
+    <set-variable variableName="DPP_ProcessName" value="#['ApexSummitAILocation']"/>
+    <set-variable variableName="DPP_InstanceId" value="#[correlationId]"/>
+    <set-variable variableName="DPP_VarStatus" value="#['Success']"/>
+
+    <try>
+      <!-- Branch group (Boomi shape2) executed sequentially for determinism -->
+      <flow-ref name="sf-apex-authenticate"/>
+      <flow-ref name="sf-apex-fetch-locations-paged"/>
+      <flow-ref name="sf-apex-transform-cache"/>
+      <flow-ref name="sf-apex-process-report-entries"/>
+      <flow-ref name="sf-apex-clear-cache"/>
+      <flow-ref name="sf-apex-export-sftp"/>
+
+      <flow-ref name="sf-hr-process-notification-update"/>
+      <logger level="INFO" message='#[{"event":"apex.location.sync.success","correlationId":correlationId}]'/>
+
+      <error-handler>
+        <on-error-propagate enableNotifications="true" logException="true">
+          <!-- Equivalent to Boomi shape36 + shape33 (catch->stop) -->
+          <set-variable variableName="DPP_ErrorMessage" value="#[error.description default error.message default 'Unknown error']"/>
+          <set-variable variableName="DPP_VarStatus" value="#['Failed']"/>
+          <logger level="ERROR" message='#[{"event":"apex.location.sync.failed","correlationId":correlationId,"error":vars.DPP_ErrorMessage}]'/>
+          <flow-ref name="sf-hr-process-notification-update"/>
+          <raise-error type="APP:SYNC_FAILED" description="#[vars.DPP_ErrorMessage]"/>
+        </on-error-propagate>
+      </error-handler>
+    </try>
+  </flow>
+
+  <!-- ========= Subflows ========= -->
+
+  <!-- Boomi shape2:1 (shape42->43->5->49->8->9) -->
+  <sub-flow name="sf-apex-authenticate">
+    <logger level="INFO" message='#[{"event":"apex.auth.start"}]'/>
+    <ee:transform doc:name="Build Auth Request">
+      <ee:message>
+        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  ApiKey: p("apexSummit.apiKey"),
+  authenticationType: "APIKEY"
+}]]></ee:set-payload>
+      </ee:message>
+    </ee:transform>
+
+    <http:request config-ref="apexSummitHttp" method="POST" path="${apexSummit.endpoints.authPath}">
+      <http:headers><![CDATA[#[{
+        "Content-Type": "application/json"
+      }]]]></http:headers>
+    </http:request>
+		<set-variable variableName="DPP_JwtToken" value="#['Bearer ' ++ (payload.jwtToken default '')]"/>
+    <set-variable variableName="DPP_TokenTime" value="#[now()]"/>
+    <logger level="INFO" message='#[{"event":"apex.auth.ok","hasToken": (vars.DPP_JwtToken default "") != ""}]'/>
+  </sub-flow>
+
+  <!-- Boomi shape2:2 with pagination loop (shape21->20->47->44->84->48->45 loop + shape19->18) -->
+  <sub-flow name="sf-apex-fetch-locations-paged">
+    <set-variable variableName="pageCount" value="#[0]"/>
+    <set-variable variableName="nextPath" value="${apexSummit.endpoints.getLocationPath}"/>
+    <flow-ref name="flow-apex-fetch-page"/>
+  </sub-flow>
+
+  <flow name="flow-apex-fetch-page">
+    <set-variable variableName="pageCount" value="#[(vars.pageCount default 0) + 1]"/>
+    <logger level="INFO" message='#[{"event":"apex.location.fetch.page","page":vars.pageCount,"path":vars.nextPath}]'/>
+
+    <http:request config-ref="apexSummitHttp" method="GET" path="#[vars.nextPath]">
+      <http:headers><![CDATA[#[{
+        "Authorization": vars.DPP_JwtToken,
+        "Accept": "application/json"
+      }]]]></http:headers>
+    </http:request>
+
+    <!-- Keep original response for nextPageURL extraction -->
+    <set-variable variableName="rawPageResponse" value="#[payload]"/>
+
+    <!-- Cache current page records by name (placeholder key strategy) -->
+    <ee:transform doc:name="Extract page records">
+      <ee:message>
+        <ee:set-payload><![CDATA[%dw 2.0
+output application/java
+var items = (payload.data default []) as Array
+---
+items map (item) -> {
+  key: (item.name default item.BuildingNm default item.id default uuid()) as String,
+  value: item
+}]]></ee:set-payload>
+      </ee:message>
+    </ee:transform>
+
+    <foreach collection="#[payload]">
+      <objectstore:store config-ref="locationCache"
+                         key="#[payload.key]"
+                         value="#[payload.value]"/>
+    </foreach>
+
+    <!-- Determine next page path -->
+    <set-variable variableName="nextPath" value="#[
+      do {
+        var nextUrl = (vars.rawPageResponse.metadata.nextPageURL default '') as String
+        ---
+        if (nextUrl == '') ''
+        else if (nextUrl startsWith '/') nextUrl
+        else if (nextUrl startsWith 'http') (nextUrl splitBy '//' )[1] splitBy '/' drop 1 joinBy '/' prepend '/'
+        else nextUrl
+      }
+    ]"/>
+
+    <choice>
+      <when expression="#[(vars.nextPath default '') != '' and (vars.pageCount as Number) &lt;= (p('apexSummit.pagination.maxPages') as Number default 200)]">
+        <flow-ref name="flow-apex-fetch-page"/>
+      </when>
+      <otherwise>
+        <logger level="INFO" message='#[{"event":"apex.location.fetch.done","pages":vars.pageCount}]'/>
+      </otherwise>
+    </choice>
+  </flow>
+
+  <!-- Boomi shape2:3 (cache retrieve + combine/map/split/cache load) -->
+  <sub-flow name="sf-apex-transform-cache">
+    <logger level="INFO" message='#[{"event":"apex.location.transform-cache.start"}]'/>
+    <!-- Placeholder: in Boomi, this transforms cached JSON to FF and loads another cache. -->
+    <logger level="INFO" message='#[{"event":"apex.location.transform-cache.todo","note":"Implement mapping + secondary cache load to match Boomi maps"}]'/>
+  </sub-flow>
+
+  <!-- Boomi shape2:4 (split report entries + foreach + decision + update/create) -->
+  <sub-flow name="sf-apex-process-report-entries">
+    <logger level="INFO" message='#[{"event":"apex.location.process-entries.start"}]'/>
+    <!-- In Boomi this is driven by an XML profile (Report_Data/Report_Entry). -->
+    <logger level="INFO" message='#[{"event":"apex.location.process-entries.todo","note":"Wire XML input source and implement per-entry upsert"}]'/>
+  </sub-flow>
+
+  <!-- Boomi shape2:5 (cache remove all) -->
+  <sub-flow name="sf-apex-clear-cache">
+    <logger level="INFO" message='#[{"event":"apex.location.cache.clear"}]'/>
+    <objectstore:clear config-ref="locationCache"/>
+  </sub-flow>
+
+  <!-- Boomi shape2:6 (cache retrieve -> combine -> set sftp props -> sftp send -> stop) -->
+  <sub-flow name="sf-apex-export-sftp">
+    <logger level="INFO" message='#[{"event":"apex.location.export.sftp.start"}]'/>
+
+    <ee:transform doc:name="Build export file content">
+      <ee:message>
+        <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+  exportTime: now() as String,
+  note: "Export implementation placeholder. Replace with combined flat file content."
+}]]></ee:set-payload>
+      </ee:message>
+    </ee:transform>
+
+    <set-variable variableName="exportFileName"
+                  value="#[p('sftp.fileNamePrefix') ++ (now() as String {format: \"yyyyMMdd_HHmmss\"}) ++ '.json']"/>
+
+    <sftp:write config-ref="sftpConfig"
+                path="#[p('sftp.remoteDir') ++ '/' ++ vars.exportFileName]"
+                content="#[write(payload, 'application/json')]"/>
+
+    <logger level="INFO" message='#[{"event":"apex.location.export.sftp.done","file":vars.exportFileName}]'/>
+  </sub-flow>
+
+  <!-- Boomi shape34:2 + shape39 + shape41 (notification update route) -->
+  <sub-flow name="sf-hr-process-notification-update">
+    <choice>
+      <when expression="#[(vars.DPP_VarStatus default 'Success') == 'Failed']">
+        <set-variable variableName="DPP_ErrorDescription" value="#[vars.DPP_ErrorMessage default 'Failed']"/>
+        <set-variable variableName="DPP_Status" value="#['Completed']"/>
+        <set-variable variableName="DPP_NotificationRequired" value="#['true']"/>
+      </when>
+      <otherwise>
+        <set-variable variableName="DPP_ErrorDescription" value="#['Success']"/>
+        <set-variable variableName="DPP_Status" value="#['Completed']"/>
+        <set-variable variableName="DPP_NotificationRequired" value="#['false']"/>
+      </otherwise>
+    </choice>
+    <logger level="INFO" message='#[{"event":"hr.notification.update","status":vars.DPP_VarStatus,"notify":vars.DPP_NotificationRequired}]'/>
+    <!-- Placeholder for Common Process Route call -->
+    <logger level="INFO" message='#[{"event":"hr.notification.update.todo","note":"Implement HR_Process_Notification_Update integration"}]'/>
+  </sub-flow>
+
+</mule>
+

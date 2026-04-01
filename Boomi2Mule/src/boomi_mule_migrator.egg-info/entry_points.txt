@@ -1,0 +1,2 @@
+[console_scripts]
+boomi-mule = boomi_mule_migrator.cli:main

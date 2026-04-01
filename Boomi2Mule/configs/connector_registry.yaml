@@ -1,0 +1,68 @@
+# Boomi connectorType -> Mule 4 connector (industry standard mapping)
+# Ref: BOOMI_TO_MULE_DEVELOPMENT_REFERENCE.md Section 9
+# Extend with custom connectorType entries as needed (e.g. officialboomi-*-dbv2* -> database)
+
+default_version: "4.6.0"
+
+connectors:
+  http:
+    group_id: com.mulesoft.mule.runtime.modules
+    artifact_id: mule-http-connector
+    config_type: http
+    mule_name: HTTP Connector
+  mail:
+    group_id: com.mulesoft.mule.runtime.modules
+    artifact_id: mule-smtp-connector
+    config_type: smtp
+    mule_name: SMTP Connector
+  wss:
+    group_id: com.mulesoft.connectors
+    artifact_id: mule-websockets-connector
+    config_type: wss
+    mule_name: WebSocket Connector
+  database:
+    group_id: com.mulesoft.mule.runtime.modules
+    artifact_id: mule-db-connector
+    config_type: db
+    mule_name: Database Connector
+  salesforce:
+    group_id: com.mulesoft.connectors
+    artifact_id: mule-salesforce-connector
+    config_type: salesforce
+    mule_name: Salesforce Connector
+  jms:
+    group_id: com.mulesoft.mule.runtime.modules
+    artifact_id: mule-jms-connector
+    config_type: jms
+    mule_name: JMS Connector
+  sftp:
+    group_id: com.mulesoft.connectors
+    artifact_id: mule-sftp-connector
+    version: 2.3.0
+    config_type: sftp
+    mule_name: SFTP Connector
+  objectstore:
+    group_id: com.mulesoft.connectors
+    artifact_id: mule-objectstore-connector
+    version: 1.2.4
+    config_type: objectstore
+    mule_name: Object Store Connector
+
+# Custom Boomi connector IDs -> map by semantic type (add your project-specific ones)
+aliases:
+  - pattern: "officialboomi-.*-dbv2.*"
+    connector_key: database
+  - pattern: ".*database.*"
+    connector_key: database
+  - pattern: ".*smtp.*"
+    connector_key: mail
+  - pattern: ".*mail.*"
+    connector_key: mail
+  - pattern: ".*http.*"
+    connector_key: http
+  - pattern: ".*sftp.*"
+    connector_key: sftp
+  - pattern: ".*wss.*"
+    connector_key: wss
+  - pattern: ".*objectstore.*"
+    connector_key: objectstore

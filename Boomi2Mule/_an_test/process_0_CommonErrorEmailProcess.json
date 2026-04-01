@@ -1,0 +1,197 @@
+{
+  "id": "c0f66c44-a7d8-47ec-adc1-00a00781e2e9",
+  "name": "CommonErrorEmailProcess",
+  "flows": [
+    {
+      "id": "flow-1",
+      "name": "CommonErrorEmailProcess",
+      "steps": [
+        {
+          "id": "shape6",
+          "step_type": "map",
+          "name": "Build message",
+          "connector": null,
+          "map_ref": {
+            "id": "shape6",
+            "source_schema": null,
+            "target_schema": null,
+            "mappings": [
+              {
+                "source": "param_1",
+                "target": "placeholder_1"
+              },
+              {
+                "source": "param_2",
+                "target": "placeholder_2"
+              },
+              {
+                "source": "param_3",
+                "target": "placeholder_3"
+              }
+            ],
+            "is_simple": false,
+            "raw": {
+              "messageTemplate": "<EmailXMLPayload>\n<ProcessName>{1}</ProcessName>\n<ErrorDescription>{2}</ErrorDescription>\n<InstanceId>{3}</InstanceId>\n</EmailXMLPayload>"
+            }
+          },
+          "script_ref": null,
+          "config": {
+            "messageTemplate": "<EmailXMLPayload>\n<ProcessName>{1}</ProcessName>\n<ErrorDescription>{2}</ErrorDescription>\n<InstanceId>{3}</InstanceId>\n</EmailXMLPayload>"
+          },
+          "raw": {},
+          "subprocess_target": null
+        },
+        {
+          "id": "shape5",
+          "step_type": "transform",
+          "name": "CommonErrorEmail XSLT",
+          "connector": null,
+          "map_ref": null,
+          "script_ref": {
+            "id": "shape5-xslt",
+            "language": "xslt",
+            "content": "XSLT: CommonErrorEmail XSLT",
+            "context": "dataprocess",
+            "raw": {}
+          },
+          "config": {
+            "xslt": "CommonErrorEmail XSLT",
+            "processtype": "16"
+          },
+          "raw": {},
+          "subprocess_target": null
+        },
+        {
+          "id": "shape3",
+          "step_type": "set_property",
+          "name": "Document properties",
+          "connector": null,
+          "map_ref": null,
+          "script_ref": null,
+          "config": {
+            "documentproperties": [
+              {
+                "propertyId": "connector.mail.body",
+                "name": "Mail - Body"
+              },
+              {
+                "propertyId": "connector.mail.subject",
+                "name": "Mail - Subject"
+              },
+              {
+                "propertyId": "connector.mail.fromAddress",
+                "name": "Mail - From Address"
+              },
+              {
+                "propertyId": "connector.mail.toAddress",
+                "name": "Mail - To Address"
+              }
+            ]
+          },
+          "raw": {},
+          "subprocess_target": null
+        },
+        {
+          "id": "shape2",
+          "step_type": "connector",
+          "name": "mail Send",
+          "connector": {
+            "id": "cbe6491a-ea34-405d-b72c-9fcdbdc3eaee",
+            "type": "mail",
+            "direction": "outbound",
+            "config": {
+              "actionType": "Send",
+              "connectorType": "mail",
+              "connectionId": "cbe6491a-ea34-405d-b72c-9fcdbdc3eaee",
+              "operationId": "6c09c988-1f70-49c4-b404-d01c456022fb"
+            },
+            "raw": {}
+          },
+          "map_ref": null,
+          "script_ref": null,
+          "config": {},
+          "raw": {},
+          "subprocess_target": null
+        }
+      ],
+      "error_handler_steps": [],
+      "raw": {}
+    }
+  ],
+  "global_properties": [
+    {
+      "key": "DPP_ProcessName",
+      "value": "UnKnown",
+      "raw": {}
+    },
+    {
+      "key": "DPP_ErrorDescription",
+      "value": "Failed During Execution",
+      "raw": {}
+    },
+    {
+      "key": "DPP_InstanceId",
+      "value": "1234-675",
+      "raw": {}
+    },
+    {
+      "key": "BoomiBaseURL",
+      "value": "",
+      "raw": {}
+    },
+    {
+      "key": "ENV_TYPE",
+      "value": "",
+      "raw": {}
+    }
+  ],
+  "schedules": [],
+  "trigger": {
+    "trigger_type": "manual",
+    "connector_type": "",
+    "action_type": "",
+    "raw": {}
+  },
+  "connection_overrides": [
+    {
+      "connection_id": "cbe6491a-ea34-405d-b72c-9fcdbdc3eaee",
+      "connector_type": "mail",
+      "fields": [
+        {
+          "id": "host",
+          "label": "Host",
+          "xpath": "MailSettings/@host"
+        },
+        {
+          "id": "port",
+          "label": "Port",
+          "xpath": "MailSettings/@port"
+        },
+        {
+          "id": "usessl",
+          "label": "Use SSL",
+          "xpath": "MailSettings/@usessl"
+        },
+        {
+          "id": "usesmtpauth",
+          "label": "Use SMTP AUTH",
+          "xpath": "MailSettings/@usesmtpauth"
+        },
+        {
+          "id": "user",
+          "label": "User",
+          "xpath": "MailSettings/AuthSettings/@user"
+        },
+        {
+          "id": "password",
+          "label": "Password",
+          "xpath": "MailSettings/AuthSettings/@password"
+        }
+      ],
+      "raw": {}
+    }
+  ],
+  "raw": {
+    "source": "data\\samples\\CommonErrorEmailProcess.xml"
+  }
+}

@@ -1,0 +1,179 @@
+{
+  "id": "OrderSync-1",
+  "name": "OrderSync",
+  "flows": [
+    {
+      "id": "flow-1",
+      "name": "OrderSync",
+      "steps": [
+        {
+          "id": "step-1",
+          "step_type": "connector",
+          "name": "HTTP Listener",
+          "connector": {
+            "id": "conn-1",
+            "type": "http",
+            "direction": "inbound",
+            "config": {
+              "path": "/orders",
+              "method": "POST"
+            },
+            "raw": {
+              "id": "conn-1",
+              "type": "http",
+              "direction": "inbound",
+              "config": {
+                "path": "/orders",
+                "method": "POST"
+              }
+            }
+          },
+          "map_ref": null,
+          "script_ref": null,
+          "config": {},
+          "raw": {
+            "id": "step-1",
+            "name": "HTTP Listener",
+            "stepType": "connector",
+            "connector": {
+              "id": "conn-1",
+              "type": "http",
+              "direction": "inbound",
+              "config": {
+                "path": "/orders",
+                "method": "POST"
+              }
+            }
+          },
+          "subprocess_target": null
+        },
+        {
+          "id": "step-2",
+          "step_type": "map",
+          "name": "Map Orders",
+          "connector": null,
+          "map_ref": {
+            "id": "map-1",
+            "source_schema": null,
+            "target_schema": null,
+            "mappings": [
+              {
+                "source": "orderId",
+                "target": "orderId"
+              },
+              {
+                "source": "firstName",
+                "target": "firstName"
+              },
+              {
+                "source": "lastName",
+                "target": "lastName"
+              }
+            ],
+            "is_simple": true,
+            "raw": {
+              "id": "map-1",
+              "mappings": [
+                {
+                  "source": "orderId",
+                  "target": "orderId"
+                },
+                {
+                  "source": "firstName",
+                  "target": "firstName"
+                },
+                {
+                  "source": "lastName",
+                  "target": "lastName"
+                }
+              ]
+            }
+          },
+          "script_ref": null,
+          "config": {},
+          "raw": {
+            "id": "step-2",
+            "name": "Map Orders",
+            "stepType": "map",
+            "map": {
+              "id": "map-1",
+              "mappings": [
+                {
+                  "source": "orderId",
+                  "target": "orderId"
+                },
+                {
+                  "source": "firstName",
+                  "target": "firstName"
+                },
+                {
+                  "source": "lastName",
+                  "target": "lastName"
+                }
+              ]
+            }
+          },
+          "subprocess_target": null
+        },
+        {
+          "id": "step-3",
+          "step_type": "connector",
+          "name": "Insert DB",
+          "connector": {
+            "id": "conn-2",
+            "type": "database",
+            "direction": "outbound",
+            "config": {},
+            "raw": {
+              "id": "conn-2",
+              "type": "database",
+              "direction": "outbound",
+              "config": {}
+            }
+          },
+          "map_ref": null,
+          "script_ref": null,
+          "config": {},
+          "raw": {
+            "id": "step-3",
+            "name": "Insert DB",
+            "stepType": "connector",
+            "connector": {
+              "id": "conn-2",
+              "type": "database",
+              "direction": "outbound",
+              "config": {}
+            }
+          },
+          "subprocess_target": null
+        }
+      ],
+      "error_handler_steps": [],
+      "raw": {}
+    }
+  ],
+  "global_properties": [
+    {
+      "key": "api.host",
+      "value": "https://api.example.com",
+      "raw": {
+        "key": "api.host",
+        "value": "https://api.example.com"
+      }
+    },
+    {
+      "key": "db.url",
+      "value": "jdbc:postgresql://localhost:5432/db",
+      "raw": {
+        "key": "db.url",
+        "value": "jdbc:postgresql://localhost:5432/db"
+      }
+    }
+  ],
+  "schedules": [],
+  "trigger": null,
+  "connection_overrides": [],
+  "raw": {
+    "source": "data\\samples\\process_sample.json"
+  }
+}

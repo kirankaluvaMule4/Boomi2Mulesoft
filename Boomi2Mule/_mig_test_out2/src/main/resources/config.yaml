@@ -1,0 +1,9 @@
+# Generated from Boomi Defined Process Properties / document properties
+
+BoomiBaseURL: "${BoomiBaseURL}"  # set at deploy time
+DPP_ErrorDescription: 'Failed During Execution'
+DPP_InstanceId: '1234-675'
+DPP_ProcessName: 'UnKnown'
+ENV_TYPE: "${ENV_TYPE}"  # set at deploy time
+api.host: 'https://api.example.com'
+db.url: 'jdbc:postgresql://localhost:5432/db'

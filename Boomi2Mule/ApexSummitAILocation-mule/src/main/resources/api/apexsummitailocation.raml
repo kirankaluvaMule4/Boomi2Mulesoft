@@ -1,0 +1,16 @@
+#%RAML 1.0
+title: ApexSummitAILocation Sync API
+version: v1
+baseUri: /api
+mediaType: application/json
+
+/apexSummit/location/sync:
+  post:
+    description: Triggers the ApexSummitAILocation sync process.
+    responses:
+      202:
+        body:
+          example:
+            status: accepted
+            correlationId: "123e4567-e89b-12d3-a456-426614174000"
+

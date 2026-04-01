@@ -1,0 +1,18 @@
+# Boomi to MuleSoft 4.0 Migration Tool - Main Settings
+# 100% deterministic pipeline; no LLM required.
+
+migration:
+  connectors:
+    - http
+    - database
+    - salesforce
+  skip_unknown_connectors: false
+
+output:
+  format: mule4-project
+  include_docs: true
+  base_path: src/main/mule
+  resources_path: src/main/resources
+
+validation:
+  run_after_generate: true

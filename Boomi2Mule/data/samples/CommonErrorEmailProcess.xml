@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?><Component xmlns:bns="http://api.platform.boomi.com/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" branchId="QjoyODAyMjY" branchName="main" componentId="c0f66c44-a7d8-47ec-adc1-00a00781e2e9" createdBy="yaswanth_karri@mcafee.com" createdDate="2024-02-28T07:31:16Z" currentVersion="true" deleted="false" folderFullPath="McAfee, Inc./01_CommonProcesses" folderId="Rjo1MzUyNDIx" folderName="01_CommonProcesses" modifiedBy="yaswanth_karri@mcafee.com" modifiedDate="2024-06-21T05:02:24Z" name="CommonErrorEmailProcess" type="process" version="37">
+  <bns:encryptedValues/>
+  <bns:description/>
+  <bns:object>
+    <process allowSimultaneous="false" enableUserLog="false" processLogOnErrorOnly="false" purgeDataImmediately="false" updateRunDates="false" workload="general">
+      <shapes>
+        <shape image="start" name="shape1" shapetype="start" userlabel="" x="48.0" y="46.0">
+          <configuration>
+            <passthroughaction/>
+          </configuration>
+          <dragpoints>
+            <dragpoint name="shape1.dragpoint1" toShape="shape6" x="288.0" y="56.0"/>
+          </dragpoints>
+        </shape>
+        <shape image="connectoraction_icon" name="shape2" shapetype="connectoraction" userlabel="" x="816.0" y="48.0">
+          <configuration>
+            <connectoraction actionType="Send" allowDynamicCredentials="NONE" connectionId="cbe6491a-ea34-405d-b72c-9fcdbdc3eaee" connectorType="mail" hideSettings="false" operationId="6c09c988-1f70-49c4-b404-d01c456022fb">
+              <parameters/>
+              <dynamicProperties/>
+            </connectoraction>
+          </configuration>
+          <dragpoints>
+            <dragpoint name="shape2.dragpoint1" toShape="shape4" x="992.0" y="56.0"/>
+          </dragpoints>
+        </shape>
+        <shape image="documentproperties_icon" name="shape3" shapetype="documentproperties" userlabel="" x="624.0" y="48.0">
+          <configuration>
+            <documentproperties>
+              <documentproperty defaultValue="" isDynamicCredential="false" isTradingPartner="false" name="Mail - Body" persist="false" propertyId="connector.mail.body" shouldEncrypt="false">
+                <sourcevalues>
+                  <parametervalue key="12" valueType="current"/>
+                </sourcevalues>
+              </documentproperty>
+              <documentproperty defaultValue="" isDynamicCredential="false" isTradingPartner="false" name="Mail - Subject" persist="false" propertyId="connector.mail.subject" shouldEncrypt="false">
+                <sourcevalues>
+                  <parametervalue key="16" valueType="definedparameter">
+                    <definedprocessparameter componentId="bdb37b6d-21cb-4fb0-8a97-84b0b04e2395" componentName="CommonProps" propertyKey="2e233140-bf62-48a7-b6f0-d96f1b40b10d" propertyLabel="ENV_TYPE"/>
+                  </parametervalue>
+                  <parametervalue key="17" valueType="static">
+                    <staticparameter staticproperty=" : "/>
+                  </parametervalue>
+                  <parametervalue key="20" valueType="process">
+                    <processparameter processproperty="DPP_ProcessName" processpropertydefaultvalue=""/>
+                  </parametervalue>
+                  <parametervalue key="19" valueType="static">
+                    <staticparameter staticproperty=" Processing Error"/>
+                  </parametervalue>
+                </sourcevalues>
+              </documentproperty>
+              <documentproperty defaultValue="" isDynamicCredential="false" isTradingPartner="false" name="Mail - From Address" persist="false" propertyId="connector.mail.fromAddress" shouldEncrypt="false">
+                <sourcevalues>
+                  <parametervalue key="13" valueType="crossref">
+                    <crossrefparameter crossRefTableId="5008a539-486e-401f-bfe5-7c04d3646f8f" outputParamId="2" outputParamName="DistributionList">
+                      <inputs>
+                        <parametervalue elementToSetId="1" elementToSetName="InterfaceName" key="0" valueType="static">
+                          <staticparameter staticproperty="BoomiAtom"/>
+                        </parametervalue>
+                      </inputs>
+                    </crossrefparameter>
+                  </parametervalue>
+                </sourcevalues>
+              </documentproperty>
+              <documentproperty defaultValue="" isDynamicCredential="false" isTradingPartner="false" name="Mail - To Address" persist="false" propertyId="connector.mail.toAddress" shouldEncrypt="false">
+                <sourcevalues>
+                  <parametervalue key="14" valueType="crossref">
+                    <crossrefparameter crossRefTableId="5008a539-486e-401f-bfe5-7c04d3646f8f" outputParamId="2" outputParamName="DistributionList">
+                      <inputs>
+                        <parametervalue elementToSetId="1" elementToSetName="InterfaceName" key="0" valueType="process">
+                          <processparameter processproperty="DPP_ProcessName" processpropertydefaultvalue=""/>
+                        </parametervalue>
+                      </inputs>
+                    </crossrefparameter>
+                  </parametervalue>
+                </sourcevalues>
+              </documentproperty>
+            </documentproperties>
+          </configuration>
+          <dragpoints>
+            <dragpoint name="shape3.dragpoint1" toShape="shape2" x="800.0" y="56.0"/>
+          </dragpoints>
+        </shape>
+        <shape image="stop_icon" name="shape4" shapetype="stop" x="1008.0" y="48.0">
+          <configuration>
+            <stop continue="true"/>
+          </configuration>
+          <dragpoints/>
+        </shape>
+        <shape image="dataprocess_icon" name="shape5" shapetype="dataprocess" userlabel="" x="432.0" y="48.0">
+          <configuration>
+            <dataprocess>
+              <step index="1" key="1" name="XSLT Transformation" processtype="16">
+                <dataprocessxslt componentId="3b755a31-a563-4e34-ad15-93154658f90f">
+                  <stylesheet>CommonErrorEmail XSLT</stylesheet>
+                </dataprocessxslt>
+              </step>
+            </dataprocess>
+          </configuration>
+          <dragpoints>
+            <dragpoint name="shape5.dragpoint1" toShape="shape3" x="608.0" y="56.0"/>
+          </dragpoints>
+        </shape>
+        <shape image="message_icon" name="shape6" shapetype="message" userlabel="" x="304.0" y="48.0">
+          <configuration>
+            <message combined="false">
+              <msgTxt>&lt;EmailXMLPayload&gt;
+&lt;ProcessName&gt;{1}&lt;/ProcessName&gt;
+&lt;ErrorDescription&gt;{2}&lt;/ErrorDescription&gt;
+&lt;InstanceId&gt;{3}&lt;/InstanceId&gt;
+&lt;/EmailXMLPayload&gt;</msgTxt>
+              <msgParameters>
+                <parametervalue key="0" valueType="process">
+                  <processparameter processproperty="DPP_ProcessName" processpropertydefaultvalue=""/>
+                </parametervalue>
+                <parametervalue key="1" valueType="process">
+                  <processparameter processproperty="DPP_ErrorDescription" processpropertydefaultvalue=""/>
+                </parametervalue>
+                <parametervalue key="2" valueType="process">
+                  <processparameter processproperty="DPP_InstanceId" processpropertydefaultvalue=""/>
+                </parametervalue>
+              </msgParameters>
+            </message>
+          </configuration>
+          <dragpoints>
+            <dragpoint name="shape6.dragpoint1" toShape="shape5" x="416.0" y="56.0"/>
+          </dragpoints>
+        </shape>
+        <shape image="documentproperties_icon" name="shape7" shapetype="documentproperties" userlabel="" x="192.0" y="144.0">
+          <configuration>
+            <documentproperties>
+              <documentproperty defaultValue="" isDynamicCredential="false" isTradingPartner="false" name="Dynamic Process Property - DPP_ProcessName" persist="false" propertyId="process.DPP_ProcessName" shouldEncrypt="false">
+                <sourcevalues>
+                  <parametervalue key="6" valueType="static">
+                    <staticparameter staticproperty="UnKnown"/>
+                  </parametervalue>
+                </sourcevalues>
+              </documentproperty>
+              <documentproperty defaultValue="" isDynamicCredential="false" isTradingPartner="false" name="Dynamic Process Property - DPP_ErrorDescription" persist="false" propertyId="process.DPP_ErrorDescription" shouldEncrypt="false">
+                <sourcevalues>
+                  <parametervalue key="7" valueType="static">
+                    <staticparameter staticproperty="Failed During Execution"/>
+                  </parametervalue>
+                </sourcevalues>
+              </documentproperty>
+              <documentproperty defaultValue="" isDynamicCredential="false" isTradingPartner="false" name="Dynamic Process Property - DPP_InstanceId" persist="false" propertyId="process.DPP_InstanceId" shouldEncrypt="false">
+                <sourcevalues>
+                  <parametervalue key="8" valueType="static">
+                    <staticparameter staticproperty="1234-675"/>
+                  </parametervalue>
+                </sourcevalues>
+              </documentproperty>
+            </documentproperties>
+          </configuration>
+          <dragpoints>
+            <dragpoint name="shape7.dragpoint1" toShape="unset" x="264.0" y="154.0"/>
+          </dragpoints>
+        </shape>
+      </shapes>
+    </process>
+  </bns:object>
+  <bns:processOverrides>
+    <Overrides>
+      <Connections>
+        <ConnectionOverride id="cbe6491a-ea34-405d-b72c-9fcdbdc3eaee">
+          <field id="host" label="Host" overrideable="true" xpath="MailSettings/@host"/>
+          <field id="port" label="Port" overrideable="true" xpath="MailSettings/@port"/>
+          <field id="usessl" label="Use SSL" overrideable="true" xpath="MailSettings/@usessl"/>
+          <field id="usesmtpauth" label="Use SMTP AUTH" overrideable="true" xpath="MailSettings/@usesmtpauth"/>
+          <field id="user" label="User" overrideable="true" xpath="MailSettings/AuthSettings/@user"/>
+          <field id="password" label="Password" overrideable="true" xpath="MailSettings/AuthSettings/@password"/>
+        </ConnectionOverride>
+      </Connections>
+      <Operations/>
+      <PartnerOverrides/>
+      <Properties/>
+      <Extensions>
+        <ObjectDefinitions>
+          <unusedProfiles/>
+        </ObjectDefinitions>
+        <DataMaps>
+          <unusedMaps/>
+        </DataMaps>
+      </Extensions>
+      <CrossReferenceOverrides>
+        <CrossReferenceOverride id="5008a539-486e-401f-bfe5-7c04d3646f8f" name="Email_Distribution_Lists" overrideable="true"/>
+      </CrossReferenceOverrides>
+      <PGPOverrides/>
+      <DefinedProcessPropertyOverrides>
+        <OverrideableDefinedProcessPropertyComponent componentId="bdb37b6d-21cb-4fb0-8a97-84b0b04e2395">
+          <OverrideableDefinedProcessPropertyValue key="89a98c26-2549-4f17-9ae4-f7855cb73cb4" name="BoomiBaseURL" overrideable="true"/>
+          <OverrideableDefinedProcessPropertyValue key="2e233140-bf62-48a7-b6f0-d96f1b40b10d" name="ENV_TYPE" overrideable="true"/>
+        </OverrideableDefinedProcessPropertyComponent>
+      </DefinedProcessPropertyOverrides>
+    </Overrides>
+  </bns:processOverrides>
+</Component>

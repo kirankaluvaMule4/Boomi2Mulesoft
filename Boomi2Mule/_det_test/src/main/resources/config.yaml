@@ -1,0 +1,4 @@
+# Generated from Boomi global properties
+
+api.host: '${api.host}'
+db.url: '${db.url}'

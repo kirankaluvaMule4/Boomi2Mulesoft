@@ -1,0 +1,49 @@
+{
+  "id": "OrderSync-1",
+  "name": "OrderSync",
+  "steps": [
+    {
+      "id": "step-1",
+      "name": "HTTP Listener",
+      "stepType": "connector",
+      "connector": {
+        "id": "conn-1",
+        "type": "http",
+        "direction": "inbound",
+        "config": {
+          "path": "/orders",
+          "method": "POST"
+        }
+      }
+    },
+    {
+      "id": "step-2",
+      "name": "Map Orders",
+      "stepType": "map",
+      "map": {
+        "id": "map-1",
+        "mappings": [
+          {"source": "orderId", "target": "orderId"},
+          {"source": "firstName", "target": "firstName"},
+          {"source": "lastName", "target": "lastName"}
+        ]
+      }
+    },
+    {
+      "id": "step-3",
+      "name": "Insert DB",
+      "stepType": "connector",
+      "connector": {
+        "id": "conn-2",
+        "type": "database",
+        "direction": "outbound",
+        "config": {}
+      }
+    }
+  ],
+  "globalProperties": [
+    {"key": "api.host", "value": "https://api.example.com"},
+    {"key": "db.url", "value": "jdbc:postgresql://localhost:5432/db"}
+  ],
+  "schedules": []
+}
